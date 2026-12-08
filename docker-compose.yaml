@@ -1,18 +1,21 @@
-version: '3'
-
 services:
   derper:
     build:
       context: .
     restart: unless-stopped
     environment:
+      - DERP_HOST=127.0.0.1
       - DERP_VERIFY_CLIENTS=false
+      # To verify clients against a host tailscaled socket mounted under /host-run:
+      # - DERP_VERIFY_CLIENTS=true
+      # - DERP_SOCKET=/host-run/tailscale/tailscaled.sock
     ports:
       - 443:443/tcp
       - 3478:3478/udp
     volumes:
       - /var/run/tailscale:/var/run/tailscale
+      # - /run:/host-run:ro
       - ./certs:/app/certs
     container_name: derper
-    image: ghcr.io/jiz4oh/derper
+    image: ghcr.io/jiz4oh/derper:latest
     network_mode: bridge
