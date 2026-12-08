@@ -15,8 +15,10 @@ services:
       - 443:443/tcp
       - 3478:3478/udp
     volumes:
-      - /var/run/tailscale:/var/run/tailscale
+      # Mount host /run (not /var/run/tailscale) so tailscaled restarts do not leave a stale mount
+      - /run:/host-run:ro
       - ./certs:/app/certs
+      - ./data:/var/lib/derper
     container_name: derper
     image: ghcr.io/jiz4oh/derper:latest
     network_mode: bridge

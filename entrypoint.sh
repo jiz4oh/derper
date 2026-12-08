@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+case "${1:-}" in
+  --version|-version|-h|-help|--help)
+    exec /app/derper "$@"
+    ;;
+esac
+
 DERP_HOST="${DERP_HOST:-127.0.0.1}"
 DERP_CERTS="${DERP_CERTS:-/app/certs}"
 DERP_CERT_MODE="${DERP_CERT_MODE:-manual}"
+DERP_CONFIG="${DERP_CONFIG:-/var/lib/derper/derper.key}"
 DERP_ADDR="${DERP_ADDR:-:443}"
 DERP_HTTP_PORT="${DERP_HTTP_PORT:-80}"
 DERP_STUN="${DERP_STUN:-true}"
@@ -11,6 +18,10 @@ DERP_STUN_PORT="${DERP_STUN_PORT:-${STUN_PORT:-3478}}"
 DERP_VERIFY_CLIENTS="${DERP_VERIFY_CLIENTS:-false}"
 DERP_HOME="${DERP_HOME:-blank}"
 DERP_SOCKET="${DERP_SOCKET:-}"
+
+if [[ -z "$DERP_SOCKET" && "$DERP_VERIFY_CLIENTS" == "true" && -S "/host-run/tailscale/tailscaled.sock" ]]; then
+  DERP_SOCKET="/host-run/tailscale/tailscaled.sock"
+fi
 
 if [[ "$DERP_CERT_MODE" == "manual" ]]; then
   KEY_NAME="$(printf '%s' "$DERP_HOST" | tr -cd 'a-zA-Z0-9.-')"
@@ -35,6 +46,7 @@ ARGS=(
   "--hostname=${DERP_HOST}"
   "--certmode=${DERP_CERT_MODE}"
   "--certdir=${DERP_CERTS}"
+  "-c=${DERP_CONFIG}"
   "--stun=${DERP_STUN}"
   "--stun-port=${DERP_STUN_PORT}"
   "--a=${DERP_ADDR}"

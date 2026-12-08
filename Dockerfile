@@ -4,8 +4,11 @@ ARG TAILSCALE_VERSION=v1.106.4
 FROM --platform=$BUILDPLATFORM golang:${GO_VERSION}-trixie AS builder
 
 ARG TAILSCALE_VERSION
+ARG GOPROXY=https://proxy.golang.org,direct
 ARG TARGETOS
 ARG TARGETARCH
+
+ENV GOPROXY=${GOPROXY}
 
 WORKDIR /src
 
@@ -31,6 +34,7 @@ ENV DERP_ADDR=":443" \
     DERP_HOST="127.0.0.1" \
     DERP_CERTS="/app/certs" \
     DERP_CERT_MODE="manual" \
+    DERP_CONFIG="/var/lib/derper/derper.key" \
     DERP_STUN="true" \
     DERP_STUN_PORT="3478" \
     DERP_VERIFY_CLIENTS="false" \
@@ -38,11 +42,17 @@ ENV DERP_ADDR=":443" \
     DERP_HOME="blank"
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates openssl && \
-    rm -rf /var/lib/apt/lists/*
+    apt-get install -y --no-install-recommends ca-certificates curl openssl && \
+    rm -rf /var/lib/apt/lists/* && \
+    mkdir -p /app/certs /var/lib/derper
 
-COPY build_cert.sh entrypoint.sh /app/
-RUN chmod +x /app/build_cert.sh /app/entrypoint.sh
+COPY build_cert.sh entrypoint.sh healthcheck.sh /app/
+RUN chmod +x /app/build_cert.sh /app/entrypoint.sh /app/healthcheck.sh
 COPY --from=builder /app/derper /app/derper
+
+VOLUME ["/app/certs", "/var/lib/derper"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["/app/healthcheck.sh"]
 
 ENTRYPOINT ["/app/entrypoint.sh"]
